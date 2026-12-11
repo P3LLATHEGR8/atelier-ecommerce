@@ -4,20 +4,27 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type ReactNode,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   cartItemKey,
   useCart,
   type CartItem,
 } from "@/components/cart-provider";
+import CheckoutFrame from "./checkout-frame";
+import {
+  DEMO_FREE_SHIPPING_THRESHOLD_CENTS,
+  DEMO_ORDER_STORAGE_KEY,
+  DEMO_SHIPPING_COST_CENTS,
+  type DemoOrderShipping,
+} from "@/lib/demo-order";
 import { formatPrice, products } from "@/lib/products";
 
-const FREE_SHIPPING_THRESHOLD = 200;
+const FREE_SHIPPING_THRESHOLD = DEMO_FREE_SHIPPING_THRESHOLD_CENTS / 100;
 const SHIPPING_RATES = {
-  standard: 8,
-  express: 18,
+  standard: DEMO_SHIPPING_COST_CENTS.standard / 100,
+  express: DEMO_SHIPPING_COST_CENTS.express / 100,
 } as const;
 
 type CheckoutDetails = {
@@ -46,15 +53,6 @@ type SummaryLine = {
   quantity: number;
   size?: string;
   unitPrice: number;
-};
-
-type DemoOrder = {
-  reference: string;
-  items: SummaryLine[];
-  subtotal: number;
-  shippingLabel: string;
-  shippingCost: number;
-  total: number;
 };
 
 const INITIAL_DETAILS: CheckoutDetails = {
@@ -171,68 +169,6 @@ function TextField({
   );
 }
 
-function CheckoutFrame({
-  children,
-  cartCount,
-  openCart,
-}: {
-  children: ReactNode;
-  cartCount: number;
-  openCart: () => void;
-}) {
-  return (
-    <main className="min-h-screen bg-[#F6F3EE] text-[#252525]">
-      <div className="bg-[#252525] px-4 py-3 text-center text-[10px] tracking-[0.2em] text-white">
-        COMPLIMENTARY SHIPPING ON ORDERS OVER $200
-      </div>
-
-      <header className="grid grid-cols-3 items-center border-b border-black/10 px-6 py-6 md:px-12">
-        <Link
-          href="/#collection"
-          className="justify-self-start text-[9px] tracking-[0.14em] transition hover:text-[#8C7967] sm:text-[10px]"
-        >
-          <span className="sm:hidden">SHOP</span>
-          <span className="hidden sm:inline">CONTINUE SHOPPING</span>
-        </Link>
-        <Link
-          href="/"
-          className="justify-self-center font-serif text-2xl tracking-[0.18em] md:text-3xl"
-        >
-          ATELIER
-        </Link>
-        <button
-          type="button"
-          onClick={openCart}
-          aria-label={`Open shopping bag with ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
-          aria-haspopup="dialog"
-          className="justify-self-end text-[9px] tracking-[0.12em] transition hover:text-[#8C7967] sm:text-[11px] sm:tracking-widest"
-        >
-          BAG ({cartCount})
-        </button>
-      </header>
-
-      {children}
-
-      <footer className="border-t border-black/10 px-6 py-8 md:px-12">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 text-center md:flex-row">
-          <Link href="/" className="font-serif text-xl tracking-[0.2em]">
-            ATELIER
-          </Link>
-          <p className="text-[9px] tracking-[0.12em] text-[#77716B]">
-            DEMONSTRATION CHECKOUT — NO PAYMENT IS PROCESSED
-          </p>
-          <Link
-            href="/#collection"
-            className="text-[9px] tracking-[0.15em] transition hover:text-[#8C7967]"
-          >
-            BACK TO COLLECTION
-          </Link>
-        </div>
-      </footer>
-    </main>
-  );
-}
-
 function OrderSummary({
   items,
   subtotal,
@@ -327,6 +263,7 @@ function getSummaryLines(cartItems: CartItem[]): SummaryLine[] {
 }
 
 export default function CheckoutExperience() {
+  const router = useRouter();
   const {
     cartItems,
     cartCount,
@@ -338,7 +275,8 @@ export default function CheckoutExperience() {
   const [details, setDetails] = useState<CheckoutDetails>(INITIAL_DETAILS);
   const [shippingChoice, setShippingChoice] = useState<ShippingChoice>("");
   const [errors, setErrors] = useState<CheckoutErrors>({});
-  const [confirmation, setConfirmation] = useState<DemoOrder | null>(null);
+  const [submissionError, setSubmissionError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionStarted = useRef(false);
 
   const summaryLines = getSummaryLines(cartItems);
@@ -361,6 +299,7 @@ export default function CheckoutExperience() {
   const updateDetail = (field: CheckoutField, value: string) => {
     setDetails((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
+    setSubmissionError("");
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -383,19 +322,52 @@ export default function CheckoutExperience() {
       return;
     }
 
-    submissionStarted.current = true;
-    const order: DemoOrder = {
-      reference: `DEMO-${Date.now().toString(36).toUpperCase()}`,
-      items: summaryLines,
-      subtotal,
-      shippingLabel,
-      shippingCost: selectedShippingCost,
-      total,
-    };
+    const orderShipping: DemoOrderShipping | null = isComplimentaryShipping
+      ? "complimentary"
+      : shippingChoice || null;
+    if (!orderShipping) return;
 
-    setConfirmation(order);
-    setDetails(INITIAL_DETAILS);
+    submissionStarted.current = true;
+    setIsSubmitting(true);
+
+    const randomBytes = new Uint8Array(8);
+    try {
+      window.crypto.getRandomValues(randomBytes);
+      const reference = `AT-${Array.from(randomBytes, (byte) =>
+        byte.toString(16).padStart(2, "0")
+      )
+        .join("")
+        .toUpperCase()}`;
+      const order = {
+        reference,
+        createdAt: new Date().toISOString(),
+        items: cartItems.map(({ id, quantity, size }) => ({
+          id,
+          quantity,
+          size,
+        })),
+        shipping: orderShipping,
+        subtotalCents: Math.round(subtotal * 100),
+        shippingCostCents: Math.round(selectedShippingCost * 100),
+        totalCents: Math.round(total * 100),
+      };
+
+      window.sessionStorage.setItem(
+        DEMO_ORDER_STORAGE_KEY,
+        JSON.stringify(order)
+      );
+    } catch (error) {
+      console.error("Unable to create the ATELIER demo confirmation.", error);
+      setSubmissionError(
+        "We couldn’t save the demo confirmation. Your bag is unchanged; please try again."
+      );
+      submissionStarted.current = false;
+      setIsSubmitting(false);
+      return;
+    }
+
     clearCart();
+    router.push("/checkout/confirmation");
   };
 
   const frameProps = { cartCount, openCart };
@@ -408,44 +380,6 @@ export default function CheckoutExperience() {
           className="mx-auto flex min-h-[55vh] max-w-7xl items-center justify-center px-6 py-20 text-center"
         >
           <p className="text-sm text-[#77716B]">Restoring your shopping bag…</p>
-        </section>
-      </CheckoutFrame>
-    );
-  }
-
-  if (confirmation) {
-    return (
-      <CheckoutFrame {...frameProps}>
-        <section className="mx-auto max-w-4xl px-6 py-14 md:px-12 md:py-20">
-          <div className="border border-black/10 bg-white/55 px-6 py-10 md:px-12 md:py-14">
-            <p className="text-[10px] tracking-[0.22em] text-[#8C7967]">
-              DEMONSTRATION ORDER {confirmation.reference}
-            </p>
-            <h1 className="mt-5 font-serif text-4xl md:text-6xl">
-              Your demo order is confirmed.
-            </h1>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-[#77716B]">
-              This is a front-end demonstration only. No actual purchase was
-              made and no payment has been received.
-            </p>
-
-            <div className="mt-10">
-              <OrderSummary
-                items={confirmation.items}
-                subtotal={confirmation.subtotal}
-                shippingLabel={confirmation.shippingLabel}
-                shippingCost={confirmation.shippingCost}
-                total={confirmation.total}
-              />
-            </div>
-
-            <Link
-              href="/"
-              className="mt-10 inline-flex w-full items-center justify-center bg-[#252525] px-6 py-4 text-center text-[10px] tracking-[0.2em] text-white transition hover:bg-[#8C7967] sm:w-auto"
-            >
-              RETURN TO THE STOREFRONT
-            </Link>
-          </div>
         </section>
       </CheckoutFrame>
     );
@@ -657,6 +591,7 @@ export default function CheckoutExperience() {
                       required
                       onChange={() => {
                         setShippingChoice("standard");
+                        setSubmissionError("");
                         setErrors((current) => ({
                           ...current,
                           shipping: undefined,
@@ -683,6 +618,7 @@ export default function CheckoutExperience() {
                       required
                       onChange={() => {
                         setShippingChoice("express");
+                        setSubmissionError("");
                         setErrors((current) => ({
                           ...current,
                           shipping: undefined,
@@ -718,12 +654,17 @@ export default function CheckoutExperience() {
             </section>
 
             <div className="border-t border-black/10 pt-8">
+              {submissionError && (
+                <p role="alert" className="mb-4 text-sm text-[#8C7967]">
+                  {submissionError}
+                </p>
+              )}
               <button
                 type="submit"
-                disabled={!cartItems.length}
+                disabled={!cartItems.length || isSubmitting}
                 className="w-full bg-[#252525] px-6 py-4 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#8C7967] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-64"
               >
-                PLACE DEMO ORDER
+                {isSubmitting ? "CREATING DEMO ORDER…" : "PLACE DEMO ORDER"}
               </button>
               <p className="mt-4 text-xs leading-6 text-[#77716B]">
                 This action creates a local demonstration confirmation only. No
