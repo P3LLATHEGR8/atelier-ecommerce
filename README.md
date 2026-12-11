@@ -6,6 +6,8 @@ catalog, product discovery, a persistent shopping bag, and a front-end-only
 checkout and order confirmation flow. It is a portfolio project, not a live
 store.
 
+**[Live Demo](https://atelier-ecommerce-liart.vercel.app/)**
+
 ## Features
 
 - Responsive editorial homepage, collection, product details, and mobile
