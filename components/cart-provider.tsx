@@ -5,9 +5,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type RefObject,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { formatPrice, products } from "@/lib/products";
 
@@ -162,6 +165,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [hasRestoredCart, setHasRestoredCart] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const wasCartOpenRef = useRef(false);
 
   useEffect(() => {
     // Restore browser-only state after the server and client have rendered the same initial cart.
@@ -193,23 +199,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }, 0),
     [cartItems]
   );
-
-  useEffect(() => {
-    if (!isCartOpen) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsCartOpen(false);
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, [isCartOpen]);
 
   const addToCart = (productId: number, quantity = 1, size?: string) => {
     const product = products.find((candidate) => candidate.id === productId);
@@ -294,6 +283,73 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const clearCart = () => setCartItems([]);
+  const openCart = () => {
+    triggerRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setIsCartOpen(true);
+  };
+  const closeCart = () => setIsCartOpen(false);
+
+  useEffect(() => {
+    if (!isCartOpen) {
+      if (wasCartOpenRef.current) {
+        wasCartOpenRef.current = false;
+        if (triggerRef.current?.isConnected) triggerRef.current.focus();
+      }
+      return;
+    }
+
+    wasCartOpenRef.current = true;
+    const drawer = drawerRef.current;
+    const getFocusableElements = () =>
+      drawer?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+    const focusableElements = getFocusableElements();
+    focusableElements?.item(0)?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsCartOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const currentElements = getFocusableElements();
+      if (!currentElements?.length) {
+        event.preventDefault();
+        return;
+      }
+
+      const firstElement = currentElements.item(0);
+      const lastElement = currentElements.item(currentElements.length - 1);
+      const activeElement = document.activeElement;
+      if (!drawer?.contains(activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? lastElement : firstElement).focus();
+      } else if (event.shiftKey && activeElement === firstElement) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (
+        !event.shiftKey &&
+        activeElement === lastElement
+      ) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isCartOpen]);
 
   return (
     <CartContext.Provider
@@ -303,8 +359,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         subtotal,
         isCartReady: hasRestoredCart,
         isCartOpen,
-        openCart: () => setIsCartOpen(true),
-        closeCart: () => setIsCartOpen(false),
+        openCart,
+        closeCart,
         clearCart,
         addToCart,
         updateQuantity,
@@ -312,7 +368,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <CartDrawer />
+      <CartDrawer drawerRef={drawerRef} />
     </CartContext.Provider>
   );
 }
@@ -323,7 +379,11 @@ export function useCart() {
   return context;
 }
 
-function CartDrawer() {
+function CartDrawer({
+  drawerRef,
+}: {
+  drawerRef: RefObject<HTMLElement | null>;
+}) {
   const {
     cartItems,
     subtotal,
@@ -345,6 +405,7 @@ function CartDrawer() {
       />
 
       <aside
+        ref={drawerRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-heading"
@@ -366,11 +427,11 @@ function CartDrawer() {
 
         {cartItems.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-            <p className="mb-4 text-[10px] tracking-[0.25em] text-[#8C7967]">
+            <p className="mb-4 text-[10px] tracking-[0.25em] text-[#6B5A49]">
               YOUR SELECTION
             </p>
             <h3 className="font-serif text-4xl">Your bag is empty.</h3>
-            <p className="mt-4 max-w-xs text-sm leading-7 text-[#77716B]">
+            <p className="mt-4 max-w-xs text-sm leading-7 text-[#6B625A]">
               Explore considered pieces designed for effortless everyday style.
             </p>
             <button
@@ -396,18 +457,21 @@ function CartDrawer() {
                     key={key}
                     className="flex gap-4 border-b border-black/10 py-6"
                   >
-                    <img
+                    <Image
                       src={product.images[0]}
                       alt=""
+                      width={96}
+                      height={128}
+                      sizes="96px"
                       className="h-32 w-24 flex-none object-cover"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
-                      <p className="text-[9px] tracking-[0.2em] text-[#8C7967]">
+                      <p className="text-[9px] tracking-[0.2em] text-[#6B5A49]">
                         {product.category}
                       </p>
                       <h3 className="mt-2 text-sm">{product.name}</h3>
                       {item.size && (
-                        <p className="mt-1 text-xs text-[#77716B]">
+                        <p className="mt-1 text-xs text-[#6B625A]">
                           Size {item.size}
                         </p>
                       )}
@@ -460,7 +524,7 @@ function CartDrawer() {
               <Link
                 href="/checkout"
                 onClick={closeCart}
-                className="mt-5 block w-full bg-[#252525] py-4 text-center text-[10px] tracking-[0.2em] text-white transition hover:bg-[#8C7967]"
+                className="mt-5 block w-full bg-[#252525] py-4 text-center text-[10px] tracking-[0.2em] text-white transition hover:bg-[#6B5A49]"
               >
                 CHECKOUT
               </Link>

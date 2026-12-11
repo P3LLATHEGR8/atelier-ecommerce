@@ -17,10 +17,22 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = getProductBySlug(slug);
 
-  if (!product) return { title: "Product Not Found | ATELIER" };
+  if (!product) return { title: "Product Not Found" };
+
+  const description = `${product.name}, ${product.category.toLowerCase()} from the ATELIER considered collection.`;
 
   return {
-    title: `${product.name} | ATELIER`,
+    title: product.name,
+    description,
+    openGraph: {
+      type: "website",
+      title: `${product.name} | ATELIER`,
+      description,
+      images: product.images.map((image) => ({
+        url: image,
+        alt: product.name,
+      })),
+    },
   };
 }
 

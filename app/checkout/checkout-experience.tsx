@@ -5,6 +5,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -138,11 +139,11 @@ function TextField({
       >
         <span>{label}</span>
         {required ? (
-          <span aria-hidden="true" className="text-[#8C7967]">
+          <span aria-hidden="true" className="text-[#6B5A49]">
             *
           </span>
         ) : (
-          <span className="text-[9px] tracking-[0.12em] text-[#77716B]">
+          <span className="text-[9px] tracking-[0.12em] text-[#6B625A]">
             OPTIONAL
           </span>
         )}
@@ -158,10 +159,10 @@ function TextField({
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
         onChange={(event) => onChange(field, event.currentTarget.value)}
-        className="mt-2 w-full border border-black/15 bg-transparent px-4 py-3 text-sm outline-none transition placeholder:text-[#8C7967]/70 focus:border-[#8C7967] focus:ring-1 focus:ring-[#8C7967]"
+        className="mt-2 w-full border border-black/15 bg-transparent px-4 py-3 text-sm outline-none transition placeholder:text-[#6B5A49] focus:border-[#6B5A49] focus:ring-1 focus:ring-[#6B5A49]"
       />
       {error && (
-        <p id={errorId} role="alert" className="mt-2 text-xs text-[#8C7967]">
+        <p id={errorId} role="alert" className="mt-2 text-xs text-[#6B5A49]">
           {error}
         </p>
       )}
@@ -184,7 +185,7 @@ function OrderSummary({
 }) {
   return (
     <aside className="self-start border border-black/10 bg-white/55 p-6 md:p-8 lg:sticky lg:top-8">
-      <p className="text-[9px] tracking-[0.2em] text-[#8C7967]">
+      <p className="text-[9px] tracking-[0.2em] text-[#6B5A49]">
         YOUR SELECTION
       </p>
       <h2 className="mt-3 font-serif text-3xl">Order summary</h2>
@@ -192,20 +193,23 @@ function OrderSummary({
       <div className="mt-6 divide-y divide-black/10 border-y border-black/10">
         {items.map((item) => (
           <article key={item.key} className="flex gap-4 py-5">
-            <img
+            <Image
               src={item.image}
-              alt={item.name}
+              alt=""
+              width={72}
+              height={96}
+              sizes="72px"
               className="h-24 w-[72px] flex-none bg-[#E9E4DC] object-cover"
             />
             <div className="flex min-w-0 flex-1 justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-sm">{item.name}</h3>
                 {item.size && (
-                  <p className="mt-1 text-xs text-[#77716B]">
+                  <p className="mt-1 text-xs text-[#6B625A]">
                     Size {item.size}
                   </p>
                 )}
-                <p className="mt-2 text-xs text-[#77716B]">
+                <p className="mt-2 text-xs text-[#6B625A]">
                   Qty {item.quantity} · {formatPrice(item.unitPrice)} each
                 </p>
               </div>
@@ -219,11 +223,11 @@ function OrderSummary({
 
       <dl className="space-y-4 py-6 text-sm">
         <div className="flex justify-between gap-4">
-          <dt className="text-[#77716B]">Subtotal</dt>
+          <dt className="text-[#6B625A]">Subtotal</dt>
           <dd>{formatPrice(subtotal)}</dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-[#77716B]">Shipping</dt>
+          <dt className="text-[#6B625A]">Shipping</dt>
           <dd className="text-right">
             {shippingCost === null ? shippingLabel : formatPrice(shippingCost)}
           </dd>
@@ -236,7 +240,7 @@ function OrderSummary({
         </div>
       </dl>
 
-      <p className="text-[11px] leading-6 text-[#77716B]">
+      <p className="text-[11px] leading-6 text-[#6B625A]">
         Shipping prices are demonstration rates only and must be confirmed
         before a real store launch. Taxes are not calculated in this demo.
       </p>
@@ -269,6 +273,7 @@ export default function CheckoutExperience() {
     cartCount,
     subtotal,
     isCartReady,
+    isCartOpen,
     openCart,
     clearCart,
   } = useCart();
@@ -370,7 +375,7 @@ export default function CheckoutExperience() {
     router.push("/checkout/confirmation");
   };
 
-  const frameProps = { cartCount, openCart };
+  const frameProps = { cartCount, isCartOpen, isCartReady, openCart };
 
   if (!isCartReady) {
     return (
@@ -379,7 +384,7 @@ export default function CheckoutExperience() {
           aria-live="polite"
           className="mx-auto flex min-h-[55vh] max-w-7xl items-center justify-center px-6 py-20 text-center"
         >
-          <p className="text-sm text-[#77716B]">Restoring your shopping bag…</p>
+          <p className="text-sm text-[#6B625A]">Restoring your shopping bag…</p>
         </section>
       </CheckoutFrame>
     );
@@ -389,13 +394,13 @@ export default function CheckoutExperience() {
     return (
       <CheckoutFrame {...frameProps}>
         <section className="mx-auto flex min-h-[55vh] max-w-7xl flex-col items-center justify-center px-6 py-20 text-center">
-          <p className="mb-4 text-[10px] tracking-[0.25em] text-[#8C7967]">
+          <p className="mb-4 text-[10px] tracking-[0.25em] text-[#6B5A49]">
             YOUR SELECTION
           </p>
           <h1 className="font-serif text-4xl md:text-5xl">
             Your bag is empty.
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-7 text-[#77716B]">
+          <p className="mt-4 max-w-md text-sm leading-7 text-[#6B625A]">
             Add a considered piece to your bag before starting checkout.
           </p>
           <Link
@@ -413,13 +418,13 @@ export default function CheckoutExperience() {
     <CheckoutFrame {...frameProps}>
       <div className="mx-auto max-w-7xl px-6 py-10 md:px-12 md:py-16">
         <div className="mb-10 border-b border-black/10 pb-8 md:mb-12">
-          <p className="text-[10px] tracking-[0.22em] text-[#8C7967]">
+          <p className="text-[10px] tracking-[0.22em] text-[#6B5A49]">
             ATELIER / CHECKOUT
           </p>
           <h1 className="mt-4 font-serif text-4xl md:text-6xl">
             Complete your order.
           </h1>
-          <p className="mt-4 text-sm leading-7 text-[#77716B]">
+          <p className="mt-4 text-sm leading-7 text-[#6B625A]">
             Demonstration checkout only. Your information stays in this page
             and no payment is processed.
           </p>
@@ -561,7 +566,7 @@ export default function CheckoutExperience() {
               >
                 Shipping
               </h2>
-              <p className="mt-3 text-sm leading-7 text-[#77716B]">
+              <p className="mt-3 text-sm leading-7 text-[#6B625A]">
                 Complimentary standard shipping applies to merchandise
                 subtotals over $200.
               </p>
@@ -569,7 +574,7 @@ export default function CheckoutExperience() {
               {isComplimentaryShipping ? (
                 <div className="mt-5 border border-black/15 bg-white/55 p-5">
                   <p className="text-sm">Complimentary standard shipping</p>
-                  <p className="mt-2 text-xs leading-6 text-[#77716B]">
+                  <p className="mt-2 text-xs leading-6 text-[#6B625A]">
                     Your order qualifies for complimentary shipping.
                   </p>
                 </div>
@@ -602,7 +607,7 @@ export default function CheckoutExperience() {
                     <span className="flex flex-1 flex-wrap justify-between gap-2 text-sm">
                       <span>
                         Standard demo delivery
-                        <span className="mt-1 block text-xs text-[#77716B]">
+                        <span className="mt-1 block text-xs text-[#6B625A]">
                           Illustrative 3–5 business days
                         </span>
                       </span>
@@ -629,7 +634,7 @@ export default function CheckoutExperience() {
                     <span className="flex flex-1 flex-wrap justify-between gap-2 text-sm">
                       <span>
                         Express demo delivery
-                        <span className="mt-1 block text-xs text-[#77716B]">
+                        <span className="mt-1 block text-xs text-[#6B625A]">
                           Illustrative 1–2 business days
                         </span>
                       </span>
@@ -637,13 +642,13 @@ export default function CheckoutExperience() {
                     </span>
                   </label>
                   {errors.shipping && (
-                    <p role="alert" className="text-xs text-[#8C7967]">
+                    <p role="alert" className="text-xs text-[#6B5A49]">
                       {errors.shipping}
                     </p>
                   )}
                   <p
                     id="shipping-demo-note"
-                    className="pt-1 text-xs leading-6 text-[#77716B]"
+                    className="pt-1 text-xs leading-6 text-[#6B625A]"
                   >
                     These are demonstration rates, not live shipping quotes.
                     Rates and delivery estimates must be confirmed before a
@@ -655,18 +660,18 @@ export default function CheckoutExperience() {
 
             <div className="border-t border-black/10 pt-8">
               {submissionError && (
-                <p role="alert" className="mb-4 text-sm text-[#8C7967]">
+                <p role="alert" className="mb-4 text-sm text-[#6B5A49]">
                   {submissionError}
                 </p>
               )}
               <button
                 type="submit"
                 disabled={!cartItems.length || isSubmitting}
-                className="w-full bg-[#252525] px-6 py-4 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#8C7967] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-64"
+                className="w-full bg-[#252525] px-6 py-4 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#6B5A49] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:min-w-64"
               >
                 {isSubmitting ? "CREATING DEMO ORDER…" : "PLACE DEMO ORDER"}
               </button>
-              <p className="mt-4 text-xs leading-6 text-[#77716B]">
+              <p className="mt-4 text-xs leading-6 text-[#6B625A]">
                 This action creates a local demonstration confirmation only. No
                 order is sent and no payment is taken.
               </p>

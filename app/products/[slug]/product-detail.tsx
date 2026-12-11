@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { useCart } from "@/components/cart-provider";
 import { formatPrice, products, type Product } from "@/lib/products";
 
 export default function ProductDetail({ product }: { product: Product }) {
-  const { cartCount, openCart, addToCart } = useCart();
+  const {
+    cartCount,
+    isCartOpen,
+    isCartReady,
+    openCart,
+    addToCart,
+  } = useCart();
   const [selectedImage, setSelectedImage] = useState(product.images[0]);
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0]);
   const [quantity, setQuantity] = useState(1);
@@ -48,7 +55,10 @@ export default function ProductDetail({ product }: { product: Product }) {
           onClick={openCart}
           aria-label={`Open shopping bag with ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
           aria-haspopup="dialog"
-          className="ml-auto text-[11px] tracking-widest transition hover:text-[#8C7967]"
+          aria-expanded={isCartOpen}
+          aria-busy={!isCartReady}
+          disabled={!isCartReady}
+          className="ml-auto text-[11px] tracking-widest transition hover:text-[#6B5A49]"
         >
           BAG ({cartCount})
         </button>
@@ -57,7 +67,7 @@ export default function ProductDetail({ product }: { product: Product }) {
       <div className="px-6 pt-6 md:px-12">
         <Link
           href="/#collection"
-          className="text-[10px] tracking-[0.18em] text-[#77716B] transition hover:text-black"
+          className="text-[10px] tracking-[0.18em] text-[#6B625A] transition hover:text-black"
         >
           ← BACK TO COLLECTION
         </Link>
@@ -74,6 +84,7 @@ export default function ProductDetail({ product }: { product: Product }) {
           {product.images.length > 1 && (
             <div
               className="flex gap-3 overflow-x-auto sm:flex-col"
+              role="group"
               aria-label="Product image thumbnails"
             >
               {product.images.map((image, index) => (
@@ -87,29 +98,34 @@ export default function ProductDetail({ product }: { product: Product }) {
                     selectedImage === image
                       ? "border-black"
                       : "border-transparent"
-                  }`}
+                  } relative`}
                 >
-                  <img
+                  <Image
                     src={image}
                     alt=""
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="(min-width: 640px) 88px, 64px"
+                    className="object-cover"
                   />
                 </button>
               ))}
             </div>
           )}
 
-          <div className="aspect-[4/5] overflow-hidden bg-[#E9E4DC]">
-            <img
+          <div className="relative aspect-[4/5] overflow-hidden bg-[#E9E4DC]">
+            <Image
               src={selectedImage}
               alt={product.name}
-              className="h-full w-full object-cover"
+              fill
+              priority
+              sizes="(min-width: 1024px) 55vw, 100vw"
+              className="object-cover"
             />
           </div>
         </div>
 
         <div className="flex flex-col lg:pt-8">
-          <p className="text-[10px] tracking-[0.25em] text-[#8C7967]">
+          <p className="text-[10px] tracking-[0.25em] text-[#6B5A49]">
             {product.category}
           </p>
           <h1 className="mt-4 font-serif text-5xl leading-tight md:text-6xl">
@@ -124,7 +140,7 @@ export default function ProductDetail({ product }: { product: Product }) {
               <legend className="mb-4 flex w-full justify-between text-[10px] tracking-[0.18em]">
                 <span>SELECT SIZE</span>
                 {selectedSize && (
-                  <span className="text-[#77716B]" aria-live="polite">
+                  <span className="text-[#6B625A]" aria-live="polite">
                     {selectedSize} SELECTED
                   </span>
                 )}
@@ -177,12 +193,13 @@ export default function ProductDetail({ product }: { product: Product }) {
           <button
             type="button"
             onClick={handleAddToBag}
-            className="mt-8 w-full bg-[#252525] py-5 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#8C7967]"
+            disabled={!isCartReady}
+            className="mt-8 w-full bg-[#252525] py-5 text-[10px] tracking-[0.2em] text-white transition hover:bg-[#6B5A49] disabled:cursor-wait disabled:opacity-70"
           >
             ADD TO BAG
           </button>
           <p
-            className="mt-4 min-h-6 text-xs text-[#77716B]"
+            className="mt-4 min-h-6 text-xs text-[#6B625A]"
             role="status"
             aria-live="polite"
           >
@@ -192,7 +209,7 @@ export default function ProductDetail({ product }: { product: Product }) {
       </section>
 
       <section className="border-t border-black/10 px-6 py-20 md:px-12 md:py-24">
-        <p className="mb-3 text-[10px] tracking-[0.25em] text-[#8C7967]">
+        <p className="mb-3 text-[10px] tracking-[0.25em] text-[#6B5A49]">
           YOU MAY ALSO LIKE
         </p>
         <h2 className="font-serif text-4xl">Related pieces</h2>
@@ -204,14 +221,16 @@ export default function ProductDetail({ product }: { product: Product }) {
               href={`/products/${related.slug}`}
               className="group"
             >
-              <div className="aspect-[3/4] overflow-hidden bg-[#E9E4DC]">
-                <img
+              <div className="relative aspect-[3/4] overflow-hidden bg-[#E9E4DC]">
+                <Image
                   src={related.images[0]}
                   alt={related.name}
-                  className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                  fill
+                  sizes="(min-width: 768px) 33vw, 50vw"
+                  className="object-cover transition duration-700 group-hover:scale-105"
                 />
               </div>
-              <p className="mt-4 text-[9px] tracking-[0.2em] text-[#8C7967]">
+              <p className="mt-4 text-[9px] tracking-[0.2em] text-[#6B5A49]">
                 {related.category}
               </p>
               <div className="mt-2 flex justify-between gap-2 text-xs">

@@ -84,7 +84,7 @@ function shippingDescription(shipping: DemoOrder["shipping"]) {
 }
 
 export default function CheckoutConfirmation() {
-  const { cartCount, openCart } = useCart();
+  const { cartCount, isCartOpen, isCartReady, openCart } = useCart();
   const serializedOrder = useSyncExternalStore(
     subscribeToOrder,
     getOrderSnapshot,
@@ -95,7 +95,7 @@ export default function CheckoutConfirmation() {
     [serializedOrder]
   );
 
-  const frameProps = { cartCount, openCart };
+  const frameProps = { cartCount, isCartOpen, isCartReady, openCart };
 
   if (confirmation.status === "loading") {
     return (
@@ -104,7 +104,7 @@ export default function CheckoutConfirmation() {
           aria-live="polite"
           className="mx-auto flex min-h-[55vh] max-w-4xl items-center justify-center px-6 py-20 text-center"
         >
-          <p className="text-sm text-[#77716B]">
+          <p className="text-sm text-[#6B625A]">
             Loading your order confirmation…
           </p>
         </section>
@@ -116,13 +116,13 @@ export default function CheckoutConfirmation() {
     return (
       <CheckoutFrame {...frameProps}>
         <section className="mx-auto flex min-h-[55vh] max-w-4xl flex-col items-center justify-center px-6 py-20 text-center">
-          <p className="mb-4 text-[10px] tracking-[0.25em] text-[#8C7967]">
+          <p className="mb-4 text-[10px] tracking-[0.25em] text-[#6B5A49]">
             ORDER CONFIRMATION
           </p>
           <h1 className="font-serif text-4xl md:text-5xl">
             No completed demo order found.
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-7 text-[#77716B]">
+          <p className="mt-4 max-w-md text-sm leading-7 text-[#6B625A]">
             {confirmation.message}
           </p>
           <Link
@@ -147,26 +147,26 @@ export default function CheckoutConfirmation() {
     <CheckoutFrame {...frameProps}>
       <section className="mx-auto max-w-4xl px-6 py-12 md:px-12 md:py-20 print:max-w-none print:px-0 print:py-0">
         <div className="border border-black/10 bg-white/55 px-6 py-9 md:px-12 md:py-14 print:border-0 print:bg-white print:px-0 print:py-0">
-          <p className="text-[10px] tracking-[0.22em] text-[#8C7967]">
+          <p className="text-[10px] tracking-[0.22em] text-[#6B5A49]">
             ATELIER / DEMONSTRATION ORDER
           </p>
           <h1 className="mt-5 font-serif text-4xl md:text-6xl">
             Thank you. Your demo order is confirmed.
           </h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-[#77716B]">
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-[#6B625A]">
             This is a demonstration only. No real order or payment has been
             processed.
           </p>
 
           <dl className="mt-9 grid gap-5 border-y border-black/10 py-6 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-[9px] tracking-[0.18em] text-[#77716B]">
+              <dt className="text-[9px] tracking-[0.18em] text-[#6B625A]">
                 DEMO ORDER REFERENCE
               </dt>
               <dd className="mt-2 tracking-[0.08em]">{order.reference}</dd>
             </div>
             <div>
-              <dt className="text-[9px] tracking-[0.18em] text-[#77716B]">
+              <dt className="text-[9px] tracking-[0.18em] text-[#6B625A]">
                 ORDER DATE
               </dt>
               <dd className="mt-2">
@@ -192,16 +192,16 @@ export default function CheckoutConfirmation() {
                     className="flex items-start justify-between gap-4 py-5"
                   >
                     <div className="min-w-0">
-                      <p className="text-[9px] tracking-[0.16em] text-[#8C7967]">
+                      <p className="text-[9px] tracking-[0.16em] text-[#6B5A49]">
                         {product.category}
                       </p>
                       <h3 className="mt-2 text-sm">{product.name}</h3>
                       {item.size && (
-                        <p className="mt-1 text-xs text-[#77716B]">
+                        <p className="mt-1 text-xs text-[#6B625A]">
                           Size {item.size}
                         </p>
                       )}
-                      <p className="mt-2 text-xs text-[#77716B]">
+                      <p className="mt-2 text-xs text-[#6B625A]">
                         Quantity {item.quantity} · {formatPrice(product.price)}{" "}
                         each
                       </p>
@@ -216,11 +216,11 @@ export default function CheckoutConfirmation() {
 
             <dl className="space-y-4 py-6 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-[#77716B]">Subtotal</dt>
+                <dt className="text-[#6B625A]">Subtotal</dt>
                 <dd>{formatPrice(order.subtotalCents / 100)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#77716B]">
+                <dt className="text-[#6B625A]">
                   Shipping · {shippingDescription(order.shipping)}
                 </dt>
                 <dd>{formatPrice(order.shippingCostCents / 100)}</dd>
@@ -237,7 +237,7 @@ export default function CheckoutConfirmation() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row print:hidden">
             <Link
               href="/#collection"
-              className="inline-flex min-h-12 items-center justify-center bg-[#252525] px-6 py-4 text-center text-[10px] tracking-[0.2em] text-white transition hover:bg-[#8C7967]"
+              className="inline-flex min-h-12 items-center justify-center bg-[#252525] px-6 py-4 text-center text-[10px] tracking-[0.2em] text-white transition hover:bg-[#6B5A49]"
             >
               CONTINUE SHOPPING
             </Link>

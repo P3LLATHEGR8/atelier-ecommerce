@@ -6,10 +6,14 @@ import type { ReactNode } from "react";
 export default function CheckoutFrame({
   children,
   cartCount,
+  isCartOpen,
+  isCartReady,
   openCart,
 }: {
   children: ReactNode;
   cartCount: number;
+  isCartOpen: boolean;
+  isCartReady: boolean;
   openCart: () => void;
 }) {
   return (
@@ -21,7 +25,7 @@ export default function CheckoutFrame({
       <header className="grid grid-cols-3 items-center border-b border-black/10 px-6 py-6 md:px-12 print:hidden">
         <Link
           href="/#collection"
-          className="justify-self-start text-[9px] tracking-[0.14em] transition hover:text-[#8C7967] sm:text-[10px]"
+          className="justify-self-start text-[9px] tracking-[0.14em] transition hover:text-[#6B5A49] sm:text-[10px]"
         >
           <span className="sm:hidden">SHOP</span>
           <span className="hidden sm:inline">CONTINUE SHOPPING</span>
@@ -35,11 +39,18 @@ export default function CheckoutFrame({
         <button
           type="button"
           onClick={openCart}
-          aria-label={`Open shopping bag with ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+          aria-label={
+            isCartReady
+              ? `Open shopping bag with ${cartCount} ${cartCount === 1 ? "item" : "items"}`
+              : "Restoring shopping bag"
+          }
           aria-haspopup="dialog"
-          className="justify-self-end text-[9px] tracking-[0.12em] transition hover:text-[#8C7967] sm:text-[11px] sm:tracking-widest"
+          aria-expanded={isCartOpen}
+          aria-busy={!isCartReady}
+          disabled={!isCartReady}
+          className="justify-self-end text-[9px] tracking-[0.12em] transition hover:text-[#6B5A49] sm:text-[11px] sm:tracking-widest"
         >
-          BAG ({cartCount})
+          BAG ({isCartReady ? cartCount : "…"})
         </button>
       </header>
 
@@ -50,12 +61,12 @@ export default function CheckoutFrame({
           <Link href="/" className="font-serif text-xl tracking-[0.2em]">
             ATELIER
           </Link>
-          <p className="text-[9px] tracking-[0.12em] text-[#77716B]">
+          <p className="text-[9px] tracking-[0.12em] text-[#6B625A]">
             DEMONSTRATION CHECKOUT — NO PAYMENT IS PROCESSED
           </p>
           <Link
             href="/#collection"
-            className="text-[9px] tracking-[0.15em] transition hover:text-[#8C7967]"
+            className="text-[9px] tracking-[0.15em] transition hover:text-[#6B5A49]"
           >
             BACK TO COLLECTION
           </Link>
