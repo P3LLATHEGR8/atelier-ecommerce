@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { products } from "../lib/products";
 
 async function startWithEmptyCart(page: Page) {
   await page.goto("/");
@@ -104,6 +105,73 @@ test("search, category filters, and product navigation work together", async ({
   await expect(
     page.getByRole("heading", { name: "The Everyday Carryall", level: 1 })
   ).toBeVisible();
+});
+
+test("mobile navigation exposes collection links and search", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+
+  const menuButton = page.getByRole("button", {
+    name: "Open navigation menu",
+  });
+  await menuButton.click();
+
+  const mobileNavigation = page.getByRole("navigation", {
+    name: "Mobile navigation",
+  });
+  await expect(mobileNavigation).toBeVisible();
+  await expect(
+    mobileNavigation.getByRole("link", { name: "COLLECTION" })
+  ).toBeVisible();
+  await expect(
+    mobileNavigation.getByRole("link", { name: "OUR STORY" })
+  ).toBeVisible();
+  await expect(
+    mobileNavigation.getByRole("link", { name: "CONTACT" })
+  ).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(mobileNavigation).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Open navigation menu" })
+  ).toBeFocused();
+
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await mobileNavigation
+    .getByRole("button", { name: "SEARCH THE COLLECTION" })
+    .click();
+  await expect(page.getByRole("searchbox", { name: "SEARCH THE COLLECTION" }))
+    .toBeFocused();
+  await expect(mobileNavigation).toBeHidden();
+  await expectNoHorizontalOverflow(page);
+});
+
+test("all product pages render at mobile and desktop widths", async ({
+  page,
+}) => {
+  for (const width of [390, 1365]) {
+    await page.setViewportSize({ width, height: 844 });
+
+    for (const product of products) {
+      await page.goto(`/products/${product.slug}`);
+      await expect(
+        page.getByRole("heading", { name: product.name, level: 1 })
+      ).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+
+      const productImage = page.getByRole("img", { name: product.name }).first();
+      await expect(productImage).toBeVisible();
+      await expect
+        .poll(() =>
+          productImage.evaluate(
+            (image) => (image as HTMLImageElement).naturalWidth > 0
+          )
+        )
+        .toBe(true);
+    }
+  }
 });
 
 test("cart quantities, selected size, removal, and refresh persist", async ({
@@ -346,6 +414,16 @@ test("primary routes render without browser console or runtime errors", async ({
   await expect(
     page.getByRole("button", { name: "Open shopping bag with 0 items" })
   ).toBeVisible();
+  const collectionImageParents = await page
+    .locator("#collection article img")
+    .evaluateAll((images) =>
+      images.map((image) =>
+        image.parentElement
+          ? getComputedStyle(image.parentElement).position
+          : "missing"
+      )
+    );
+  expect(collectionImageParents).toEqual(["relative", "relative", "relative", "relative"]);
   await page.goto("/products/the-essential-overshirt");
   await expect(
     page.getByRole("heading", {

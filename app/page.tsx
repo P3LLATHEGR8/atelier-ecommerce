@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import CollectionExperience from "./collection-experience";
-import HomeHeader from "./home-header";
 import NewsletterForm from "./newsletter-form";
+import SiteHeader from "@/components/site-header";
 
 const siteDescription =
   "Thoughtfully selected pieces, timeless silhouettes, and a wardrobe built around the art of simplicity.";
@@ -34,7 +34,7 @@ export default function Home() {
         COMPLIMENTARY SHIPPING ON ORDERS OVER $200
       </div>
 
-      <HomeHeader />
+      <SiteHeader logoHref="/#home" showSearch />
 
       <section
         id="home"

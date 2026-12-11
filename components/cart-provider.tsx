@@ -434,13 +434,13 @@ function CartDrawer({
             <p className="mt-4 max-w-xs text-sm leading-7 text-[#6B625A]">
               Explore considered pieces designed for effortless everyday style.
             </p>
-            <button
-              type="button"
+            <Link
+              href="/#collection"
               onClick={closeCart}
               className="mt-8 border-b border-black pb-2 text-[10px] tracking-[0.2em]"
             >
               CONTINUE SHOPPING
-            </button>
+            </Link>
           </div>
         ) : (
           <>

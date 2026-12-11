@@ -4,16 +4,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { useCart } from "@/components/cart-provider";
+import SiteHeader from "@/components/site-header";
 import { formatPrice, products, type Product } from "@/lib/products";
 
 export default function ProductDetail({ product }: { product: Product }) {
-  const {
-    cartCount,
-    isCartOpen,
-    isCartReady,
-    openCart,
-    addToCart,
-  } = useCart();
+  const { isCartReady, addToCart } = useCart();
   const [selectedImage, setSelectedImage] = useState(product.images[0]);
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0]);
   const [quantity, setQuantity] = useState(1);
@@ -36,33 +31,7 @@ export default function ProductDetail({ product }: { product: Product }) {
         COMPLIMENTARY SHIPPING ON ORDERS OVER $200
       </div>
 
-      <header className="flex items-center justify-between border-b border-black/10 px-6 py-6 md:px-12">
-        <nav className="hidden gap-8 text-[11px] tracking-[0.15em] md:flex">
-          <Link href="/#collection">COLLECTION</Link>
-          <Link href="/#about">OUR STORY</Link>
-          <Link href="/#newsletter">CONTACT</Link>
-        </nav>
-
-        <Link
-          href="/"
-          className="absolute left-1/2 -translate-x-1/2 font-serif text-3xl tracking-[0.18em]"
-        >
-          ATELIER
-        </Link>
-
-        <button
-          type="button"
-          onClick={openCart}
-          aria-label={`Open shopping bag with ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
-          aria-haspopup="dialog"
-          aria-expanded={isCartOpen}
-          aria-busy={!isCartReady}
-          disabled={!isCartReady}
-          className="ml-auto text-[11px] tracking-widest transition hover:text-[#6B5A49]"
-        >
-          BAG ({cartCount})
-        </button>
-      </header>
+      <SiteHeader />
 
       <div className="px-6 pt-6 md:px-12">
         <Link
@@ -119,7 +88,11 @@ export default function ProductDetail({ product }: { product: Product }) {
               fill
               priority
               sizes="(min-width: 1024px) 55vw, 100vw"
-              className="object-cover"
+              className={
+                product.type === "Accessories"
+                  ? "object-contain p-8"
+                  : "object-cover"
+              }
             />
           </div>
         </div>
@@ -221,13 +194,17 @@ export default function ProductDetail({ product }: { product: Product }) {
               href={`/products/${related.slug}`}
               className="group"
             >
-              <div className="relative aspect-[3/4] overflow-hidden bg-[#E9E4DC]">
+              <div className="relative aspect-[4/5] overflow-hidden bg-[#E9E4DC]">
                 <Image
                   src={related.images[0]}
                   alt={related.name}
                   fill
                   sizes="(min-width: 768px) 33vw, 50vw"
-                  className="object-cover transition duration-700 group-hover:scale-105"
+                  className={`transition duration-700 group-hover:scale-105 ${
+                    related.type === "Accessories"
+                      ? "object-contain p-5"
+                      : "object-cover"
+                  }`}
                 />
               </div>
               <p className="mt-4 text-[9px] tracking-[0.2em] text-[#6B5A49]">

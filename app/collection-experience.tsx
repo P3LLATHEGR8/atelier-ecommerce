@@ -179,18 +179,22 @@ export default function CollectionExperience() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
           {sortedProducts.map((product) => (
             <article key={product.id} className="group">
-              <div className="relative aspect-[3/4] overflow-hidden bg-[#E9E4DC]">
+              <div className="relative aspect-[4/5] overflow-hidden bg-[#E9E4DC]">
                 <Link
                   href={`/products/${product.slug}`}
                   aria-label={`View ${product.name}`}
-                  className="block h-full w-full"
+                  className="relative block h-full w-full"
                 >
                   <Image
                     src={product.images[0]}
                     alt={product.name}
                     fill
                     sizes="(min-width: 768px) 25vw, 50vw"
-                    className="object-cover transition duration-700 group-hover:scale-105"
+                    className={`transition duration-700 group-hover:scale-105 ${
+                      product.type === "Accessories"
+                        ? "object-contain p-5"
+                        : "object-cover"
+                    }`}
                   />
                 </Link>
 
@@ -203,7 +207,7 @@ export default function CollectionExperience() {
                   onClick={() => addToCart(product.id)}
                   disabled={!isCartReady}
                   aria-label={`Add ${product.name} to bag`}
-                  className="absolute bottom-0 left-0 w-full bg-[#252525] py-4 text-[9px] tracking-[0.2em] text-white transition hover:bg-[#6B5A49] disabled:cursor-wait disabled:opacity-70"
+                  className="absolute bottom-3 left-3 right-3 hidden translate-y-2 bg-[#252525] py-4 text-[9px] tracking-[0.2em] text-white opacity-0 transition-all duration-300 hover:bg-[#6B5A49] disabled:cursor-wait disabled:opacity-70 md:block md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100"
                 >
                   ADD TO BAG
                 </button>
@@ -224,6 +228,15 @@ export default function CollectionExperience() {
                   </h3>
                   <p className="text-xs">${product.price.toFixed(2)}</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => addToCart(product.id)}
+                  disabled={!isCartReady}
+                  aria-label={`Add ${product.name} to bag`}
+                  className="mt-4 flex min-h-11 w-full items-center justify-center border border-[#252525] text-[9px] tracking-[0.18em] transition-colors hover:bg-[#252525] hover:text-white disabled:cursor-wait disabled:opacity-70 md:hidden"
+                >
+                  ADD TO BAG
+                </button>
               </div>
             </article>
           ))}
