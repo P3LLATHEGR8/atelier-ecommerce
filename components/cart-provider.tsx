@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 import { formatPrice, products } from "@/lib/products";
 
 const CART_STORAGE_KEY = "atelier-cart";
@@ -22,9 +23,11 @@ type CartContextValue = {
   cartItems: CartItem[];
   cartCount: number;
   subtotal: number;
+  isCartReady: boolean;
   isCartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
+  clearCart: () => void;
   addToCart: (productId: number, quantity?: number, size?: string) => void;
   updateQuantity: (key: string, change: number) => void;
   removeFromCart: (key: string) => void;
@@ -290,15 +293,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const clearCart = () => setCartItems([]);
+
   return (
     <CartContext.Provider
       value={{
         cartItems,
         cartCount,
         subtotal,
+        isCartReady: hasRestoredCart,
         isCartOpen,
         openCart: () => setIsCartOpen(true),
         closeCart: () => setIsCartOpen(false),
+        clearCart,
         addToCart,
         updateQuantity,
         removeFromCart,
@@ -450,13 +457,13 @@ function CartDrawer() {
                 <p className="text-[10px] tracking-[0.2em]">SUBTOTAL</p>
                 <p className="font-serif text-xl">{formatPrice(subtotal)}</p>
               </div>
-              <button
-                type="button"
-                disabled
-                className="mt-5 w-full bg-[#252525] py-4 text-[10px] tracking-[0.2em] text-white opacity-45"
+              <Link
+                href="/checkout"
+                onClick={closeCart}
+                className="mt-5 block w-full bg-[#252525] py-4 text-center text-[10px] tracking-[0.2em] text-white transition hover:bg-[#8C7967]"
               >
                 CHECKOUT
-              </button>
+              </Link>
             </div>
           </>
         )}
