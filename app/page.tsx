@@ -1,269 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-
-type Product = {
-  id: number;
-  name: string;
-  category: string;
-  type: "Clothing" | "Accessories";
-  price: number;
-  image: string;
-  label: string;
-};
-
-type CartItem = {
-  id: number;
-  quantity: number;
-};
-
-const products: Product[] = [
-  {
-    id: 1,
-    name: "The Essential Overshirt",
-    category: "CLOTHING",
-    type: "Clothing",
-    price: 125,
-    image:
-      "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=900&q=85",
-    label: "BESTSELLER",
-  },
-  {
-    id: 2,
-    name: "Relaxed Everyday Shirt",
-    category: "CLOTHING",
-    type: "Clothing",
-    price: 89,
-    image:
-      "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=900&q=85",
-    label: "NEW ARRIVAL",
-  },
-  {
-    id: 3,
-    name: "The Everyday Carryall",
-    category: "ACCESSORIES",
-    type: "Accessories",
-    price: 145,
-    image:
-      "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=900&q=85",
-    label: "EDITOR'S PICK",
-  },
-  {
-    id: 4,
-    name: "Essential Knitwear",
-    category: "CLOTHING",
-    type: "Clothing",
-    price: 110,
-    image:
-      "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=900&q=85",
-    label: "EVERYDAY ESSENTIAL",
-  },
-];
-
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(price);
-
-type CartDrawerProps = {
-  isOpen: boolean;
-  cartItems: CartItem[];
-  subtotal: number;
-  onClose: () => void;
-  onUpdateQuantity: (productId: number, change: number) => void;
-  onRemove: (productId: number) => void;
-};
-
-function CartDrawer({
-  isOpen,
-  cartItems,
-  subtotal,
-  onClose,
-  onUpdateQuantity,
-  onRemove,
-}: CartDrawerProps) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50">
-      <button
-        type="button"
-        aria-label="Close shopping bag"
-        onClick={onClose}
-        className="absolute inset-0 h-full w-full cursor-default bg-black/35 backdrop-blur-[2px] transition-opacity"
-      />
-
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="cart-heading"
-        className="absolute right-0 top-0 flex h-full w-full max-w-[430px] flex-col bg-[#F6F3EE] shadow-2xl animate-[cart-in_280ms_ease-out]"
-      >
-        <div className="flex items-center justify-between border-b border-black/10 px-6 py-6 md:px-8">
-          <h2
-            id="cart-heading"
-            className="font-serif text-3xl"
-          >
-            Your bag
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close shopping bag"
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-xl transition hover:bg-[#252525] hover:text-white"
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-        </div>
-
-        {cartItems.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
-            <p className="mb-4 text-[10px] tracking-[0.25em] text-[#8C7967]">
-              YOUR SELECTION
-            </p>
-            <h3 className="font-serif text-4xl">Your bag is empty.</h3>
-            <p className="mt-4 max-w-xs text-sm leading-7 text-[#77716B]">
-              Explore considered pieces designed for effortless everyday style.
-            </p>
-            <button
-              type="button"
-              onClick={onClose}
-              className="mt-8 border-b border-black pb-2 text-[10px] tracking-[0.2em]"
-            >
-              CONTINUE SHOPPING
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="flex-1 overflow-y-auto px-6 py-2 md:px-8">
-              {cartItems.map((item) => {
-                const product = products.find(
-                  (candidate) => candidate.id === item.id
-                );
-
-                if (!product) return null;
-
-                return (
-                  <article
-                    key={item.id}
-                    className="flex gap-4 border-b border-black/10 py-6"
-                  >
-                    <img
-                      src={product.image}
-                      alt=""
-                      className="h-32 w-24 flex-none object-cover"
-                    />
-
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <p className="text-[9px] tracking-[0.2em] text-[#8C7967]">
-                        {product.category}
-                      </p>
-                      <h3 className="mt-2 text-sm">{product.name}</h3>
-                      <p className="mt-2 text-xs">
-                        {formatPrice(product.price)}
-                      </p>
-
-                      <div className="mt-auto flex items-end justify-between gap-3">
-                        <div
-                          className="flex h-9 items-center border border-black/15"
-                          aria-label={`Quantity for ${product.name}`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => onUpdateQuantity(item.id, -1)}
-                            aria-label={`Decrease ${product.name} quantity`}
-                            className="h-full w-9 text-lg transition hover:bg-[#E9E4DC]"
-                          >
-                            −
-                          </button>
-                          <span
-                            className="w-8 text-center text-xs"
-                            aria-live="polite"
-                          >
-                            {item.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onUpdateQuantity(item.id, 1)}
-                            aria-label={`Increase ${product.name} quantity`}
-                            className="h-full w-9 text-lg transition hover:bg-[#E9E4DC]"
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => onRemove(item.id)}
-                          aria-label={`Remove ${product.name} from bag`}
-                          className="border-b border-black/40 pb-1 text-[9px] tracking-[0.15em] transition hover:border-black"
-                        >
-                          REMOVE
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-
-            <div className="border-t border-black/10 bg-[#F6F3EE] px-6 py-6 md:px-8">
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] tracking-[0.2em]">SUBTOTAL</p>
-                <p className="font-serif text-xl">{formatPrice(subtotal)}</p>
-              </div>
-              <button
-                type="button"
-                disabled
-                className="mt-5 w-full bg-[#252525] py-4 text-[10px] tracking-[0.2em] text-white opacity-45"
-              >
-                CHECKOUT
-              </button>
-            </div>
-          </>
-        )}
-      </aside>
-    </div>
-  );
-}
-
-
+import { useState } from "react";
+import Link from "next/link";
+import { useCart } from "@/components/cart-provider";
+import { products } from "@/lib/products";
 export default function Home() {
   const [activeCategory, setActiveCategory] = useState("All");
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-
-  const cartCount = useMemo(
-    () => cartItems.reduce((total, item) => total + item.quantity, 0),
-    [cartItems]
-  );
-
-  const subtotal = useMemo(
-    () =>
-      cartItems.reduce((total, item) => {
-        const product = products.find((candidate) => candidate.id === item.id);
-        return total + (product?.price ?? 0) * item.quantity;
-      }, 0),
-    [cartItems]
-  );
-
-  useEffect(() => {
-    if (!isCartOpen) return;
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsCartOpen(false);
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, [isCartOpen]);
+  const { cartCount, isCartOpen, openCart, addToCart } = useCart();
 
   const filteredProducts =
     activeCategory === "All"
@@ -271,40 +14,6 @@ export default function Home() {
       : products.filter(
           (product) => product.type === activeCategory
         );
-
-  const addToCart = (productId: number) => {
-    setCartItems((currentItems) => {
-      const existingItem = currentItems.find((item) => item.id === productId);
-
-      if (existingItem) {
-        return currentItems.map((item) =>
-          item.id === productId
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-
-      return [...currentItems, { id: productId, quantity: 1 }];
-    });
-  };
-
-  const updateQuantity = (productId: number, change: number) => {
-    setCartItems((currentItems) =>
-      currentItems
-        .map((item) =>
-          item.id === productId
-            ? { ...item, quantity: item.quantity + change }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
-  };
-
-  const removeFromCart = (productId: number) => {
-    setCartItems((currentItems) =>
-      currentItems.filter((item) => item.id !== productId)
-    );
-  };
 
   return (
     <main className="min-h-screen bg-[#F6F3EE] text-[#252525]">
@@ -334,7 +43,7 @@ export default function Home() {
           </button>
           <button
             type="button"
-            onClick={() => setIsCartOpen(true)}
+            onClick={openCart}
             aria-label={`Open shopping bag with ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
             aria-haspopup="dialog"
             aria-expanded={isCartOpen}
@@ -435,11 +144,17 @@ export default function Home() {
     {filteredProducts.map((product) => (
       <article key={product.id} className="group">
         <div className="relative aspect-[3/4] overflow-hidden bg-[#E9E4DC]">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-          />
+          <Link
+            href={`/products/${product.slug}`}
+            aria-label={`View ${product.name}`}
+            className="block h-full w-full"
+          >
+            <img
+              src={product.images[0]}
+              alt={product.name}
+              className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+            />
+          </Link>
 
           <span className="absolute left-3 top-3 bg-[#F6F3EE] px-2 py-2 text-[8px] tracking-widest">
             {product.label}
@@ -461,7 +176,14 @@ export default function Home() {
           </p>
 
           <div className="mt-2 flex flex-wrap justify-between gap-2">
-            <h3 className="text-xs">{product.name}</h3>
+            <h3 className="text-xs">
+              <Link
+                href={`/products/${product.slug}`}
+                className="transition hover:text-[#8C7967]"
+              >
+                {product.name}
+              </Link>
+            </h3>
 
             <p className="text-xs">
               ${product.price.toFixed(2)}
@@ -569,15 +291,6 @@ export default function Home() {
           BACK TO TOP ↑
         </a>
       </footer>
-
-      <CartDrawer
-        isOpen={isCartOpen}
-        cartItems={cartItems}
-        subtotal={subtotal}
-        onClose={() => setIsCartOpen(false)}
-        onUpdateQuantity={updateQuantity}
-        onRemove={removeFromCart}
-      />
     </main>
   );
 }
