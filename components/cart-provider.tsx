@@ -10,6 +10,8 @@ import {
 } from "react";
 import { formatPrice, products } from "@/lib/products";
 
+const CART_STORAGE_KEY = "atelier-cart";
+
 export type CartItem = {
   id: number;
   quantity: number;
@@ -34,12 +36,149 @@ export function cartItemKey(item: CartItem) {
   return `${item.id}:${item.size ?? ""}`;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isValidCartItem(value: unknown): value is CartItem {
+  if (!isRecord(value)) return false;
+
+  const product = products.find((candidate) => candidate.id === value.id);
+  if (
+    !product ||
+    typeof value.quantity !== "number" ||
+    !Number.isSafeInteger(value.quantity) ||
+    value.quantity <= 0
+  ) {
+    return false;
+  }
+
+  if (value.size === undefined) return true;
+  return (
+    typeof value.size === "string" &&
+    product.sizes?.includes(value.size) === true
+  );
+}
+
+function getCartCount(items: CartItem[]) {
+  return items.reduce((total, item) => total + item.quantity, 0);
+}
+
+function getCartSubtotalCents(items: CartItem[]) {
+  return items.reduce((total, item) => {
+    const product = products.find((candidate) => candidate.id === item.id);
+    return total + (product?.price ?? 0) * 100 * item.quantity;
+  }, 0);
+}
+
+function restoreCartItems(): CartItem[] {
+  let serialized: string | null;
+  try {
+    serialized = window.localStorage.getItem(CART_STORAGE_KEY);
+  } catch (error) {
+    console.error("Unable to read the saved ATELIER cart.", error);
+    return [];
+  }
+
+  if (serialized === null) return [];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch (error) {
+    console.error("The saved ATELIER cart is malformed.", error);
+    return [];
+  }
+
+  if (!Array.isArray(parsed)) {
+    console.warn("The saved ATELIER cart is not a list; starting with an empty cart.");
+    return [];
+  }
+
+  const restoredItems: CartItem[] = [];
+  let invalidItemCount = 0;
+  let restoredCount = 0;
+  let restoredSubtotalCents = 0;
+
+  for (const candidate of parsed) {
+    if (!isValidCartItem(candidate)) {
+      invalidItemCount += 1;
+      continue;
+    }
+
+    const product = products.find((item) => item.id === candidate.id);
+    if (!product) {
+      invalidItemCount += 1;
+      continue;
+    }
+
+    const nextCount = restoredCount + candidate.quantity;
+    const nextSubtotalCents =
+      restoredSubtotalCents + product.price * 100 * candidate.quantity;
+    if (
+      !Number.isSafeInteger(nextCount) ||
+      !Number.isSafeInteger(nextSubtotalCents)
+    ) {
+      invalidItemCount += 1;
+      continue;
+    }
+
+    const existingIndex = restoredItems.findIndex(
+      (item) => cartItemKey(item) === cartItemKey(candidate)
+    );
+    if (existingIndex === -1) {
+      restoredItems.push(candidate);
+    } else {
+      const combinedQuantity =
+        restoredItems[existingIndex].quantity + candidate.quantity;
+      if (!Number.isSafeInteger(combinedQuantity)) {
+        invalidItemCount += 1;
+        continue;
+      }
+
+      restoredItems[existingIndex] = {
+        ...restoredItems[existingIndex],
+        quantity: combinedQuantity,
+      };
+    }
+
+    restoredCount = nextCount;
+    restoredSubtotalCents = nextSubtotalCents;
+  }
+
+  if (invalidItemCount > 0) {
+    console.warn(
+      `Discarded ${invalidItemCount} invalid item${invalidItemCount === 1 ? "" : "s"} from the saved ATELIER cart.`
+    );
+  }
+
+  return restoredItems;
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [hasRestoredCart, setHasRestoredCart] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
+  useEffect(() => {
+    // Restore browser-only state after the server and client have rendered the same initial cart.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCartItems(restoreCartItems());
+    setHasRestoredCart(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hasRestoredCart) return;
+
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch (error) {
+      console.error("Unable to save the ATELIER cart.", error);
+    }
+  }, [cartItems, hasRestoredCart]);
+
   const cartCount = useMemo(
-    () => cartItems.reduce((total, item) => total + item.quantity, 0),
+    () => getCartCount(cartItems),
     [cartItems]
   );
 
@@ -70,7 +209,30 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [isCartOpen]);
 
   const addToCart = (productId: number, quantity = 1, size?: string) => {
+    const product = products.find((candidate) => candidate.id === productId);
+    if (!product) throw new RangeError(`Unknown product ID: ${productId}`);
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+      throw new RangeError("Cart quantity must be a positive safe integer.");
+    }
+    if (
+      size !== undefined &&
+      (typeof size !== "string" || product.sizes?.includes(size) !== true)
+    ) {
+      throw new RangeError(`Invalid size for product ID: ${productId}`);
+    }
+
     setCartItems((currentItems) => {
+      const nextCount = getCartCount(currentItems) + quantity;
+      const nextSubtotalCents =
+        getCartSubtotalCents(currentItems) +
+        (product.price * 100) * quantity;
+      if (
+        !Number.isSafeInteger(nextCount) ||
+        !Number.isSafeInteger(nextSubtotalCents)
+      ) {
+        throw new RangeError("Cart totals exceed the safe integer limit.");
+      }
+
       const existingItem = currentItems.find(
         (item) =>
           item.id === productId &&
@@ -78,9 +240,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
 
       if (existingItem) {
+        const combinedQuantity = existingItem.quantity + quantity;
+        if (!Number.isSafeInteger(combinedQuantity)) {
+          throw new RangeError("Combined cart quantity exceeds the safe integer limit.");
+        }
+
         return currentItems.map((item) =>
           cartItemKey(item) === cartItemKey(existingItem)
-            ? { ...item, quantity: item.quantity + quantity }
+            ? { ...item, quantity: combinedQuantity }
             : item
         );
       }
@@ -90,15 +257,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const updateQuantity = (key: string, change: number) => {
-    setCartItems((currentItems) =>
-      currentItems
-        .map((item) =>
-          cartItemKey(item) === key
-            ? { ...item, quantity: item.quantity + change }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
+    if (!Number.isSafeInteger(change)) {
+      throw new RangeError("Cart quantity change must be a safe integer.");
+    }
+
+    setCartItems((currentItems) => {
+      const updatedItems = currentItems
+        .map((item) => {
+          if (cartItemKey(item) !== key) return item;
+          const quantity = item.quantity + change;
+          if (quantity > 0 && !Number.isSafeInteger(quantity)) {
+            throw new RangeError(
+              "Cart quantity exceeds the safe integer limit."
+            );
+          }
+          return { ...item, quantity };
+        })
+        .filter((item) => item.quantity > 0);
+      if (
+        !Number.isSafeInteger(getCartCount(updatedItems)) ||
+        !Number.isSafeInteger(getCartSubtotalCents(updatedItems))
+      ) {
+        throw new RangeError("Cart totals exceed the safe integer limit.");
+      }
+      return updatedItems;
+    });
   };
 
   const removeFromCart = (key: string) => {
@@ -158,7 +341,7 @@ function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-heading"
-        className="absolute right-0 top-0 flex h-full w-full max-w-[430px] flex-col bg-[#F6F3EE] shadow-2xl animate-[cart-in_280ms_ease-out]"
+        className="absolute right-0 top-0 flex h-full w-full max-w-[430px] flex-col bg-[#F6F3EE] text-[#252525] shadow-2xl animate-[cart-in_280ms_ease-out]"
       >
         <div className="flex items-center justify-between border-b border-black/10 px-6 py-6 md:px-8">
           <h2 id="cart-heading" className="font-serif text-3xl">
